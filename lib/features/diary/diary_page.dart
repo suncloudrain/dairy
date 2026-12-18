@@ -6,6 +6,7 @@ import '../../models/local_date.dart';
 import 'diary_editor_page.dart';
 import 'diary_list_model.dart';
 import 'diary_trash_detail_page.dart';
+import 'diary_txt_exporter.dart';
 
 class DiaryPage extends StatefulWidget {
   const DiaryPage({super.key, required this.repository, this.deleted = false});
@@ -19,6 +20,7 @@ class DiaryPage extends StatefulWidget {
 class _DiaryPageState extends State<DiaryPage> {
   late final DiaryListModel _model;
   bool _opening = false;
+  bool _exporting = false;
 
   @override
   void initState() {
@@ -110,6 +112,46 @@ class _DiaryPageState extends State<DiaryPage> {
     }
   }
 
+  Future<void> _exportTxt() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final entries = await widget.repository.listActive();
+      if (!mounted) return;
+      if (entries.isEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('没有可导出的日记。')));
+        return;
+      }
+
+      final result = await const DiaryTxtExporter().export(entries);
+      if (!mounted || result == null) return;
+
+      final message = result.failed == 0
+          ? '已导出 ${result.written} 篇日记。'
+          : '已导出 ${result.written} 篇日记，${result.failed} 篇写入失败。';
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('导出 TXT'),
+          content: SelectableText('$message\n\n${result.location}'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('关闭'),
+            ),
+          ],
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('无法导出日记，请检查目录权限或重试。')));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -120,6 +162,17 @@ class _DiaryPageState extends State<DiaryPage> {
             tooltip: '新建日记',
             icon: const Icon(Icons.add),
             onPressed: _opening ? null : _newDiary,
+          ),
+        if (!widget.deleted)
+          IconButton(
+            tooltip: _exporting ? '正在导出 TXT' : '导出 TXT',
+            icon: _exporting
+                ? const SizedBox.square(
+                    dimension: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.download_outlined),
+            onPressed: _exporting ? null : _exportTxt,
           ),
         if (!widget.deleted)
           IconButton(
