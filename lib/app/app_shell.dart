@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../features/diary/diary_page.dart';
+import '../features/sync/sync_page.dart';
 import '../features/tasks/tasks_page.dart';
 import 'app_dependencies.dart';
 
@@ -14,6 +15,7 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int _selected = 0;
+  int _refreshToken = 0;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -36,6 +38,10 @@ class _AppShellState extends State<AppShell> {
                     icon: Icon(Icons.task_alt),
                     label: Text('任务'),
                   ),
+                  NavigationRailDestination(
+                    icon: Icon(Icons.sync),
+                    label: Text('同步'),
+                  ),
                 ],
               ),
               const VerticalDivider(width: 1),
@@ -44,8 +50,14 @@ class _AppShellState extends State<AppShell> {
               child: IndexedStack(
                 index: _selected,
                 children: [
-                  DiaryPage(repository: widget.dependencies.diaries),
-                  TasksPage(repository: widget.dependencies.tasks),
+                  DiaryPage(
+                    repository: widget.dependencies.diaries,
+                    refreshToken: _refreshToken,
+                  ),
+                  TasksPage(
+                    repository: widget.dependencies.tasks,
+                    refreshToken: _refreshToken,
+                  ),
                 ],
               ),
             ),
@@ -65,11 +77,23 @@ class _AppShellState extends State<AppShell> {
                     icon: Icon(Icons.task_alt),
                     label: '任务',
                   ),
+                  NavigationDestination(icon: Icon(Icons.sync), label: '同步'),
                 ],
               ),
       );
     },
   );
 
-  void _select(int value) => setState(() => _selected = value);
+  Future<void> _select(int value) async {
+    if (value != 2) {
+      setState(() => _selected = value);
+      return;
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => SyncPage(store: widget.dependencies.sync),
+      ),
+    );
+    if (mounted) setState(() => _refreshToken++);
+  }
 }

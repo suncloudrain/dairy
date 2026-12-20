@@ -5,6 +5,8 @@ import '../../models/diary_entry.dart';
 import '../../models/local_date.dart';
 import '../database/app_database.dart';
 import '../database/diary_queries.dart';
+import '../sync/sync_revision.dart';
+import '../sync/sync_store.dart';
 import 'record_values.dart';
 import 'repository_exception.dart';
 
@@ -75,6 +77,7 @@ final class DiaryRepository {
             now: now,
           );
         }
+        await SyncStore.recordLocal(tx, SyncKind.diary, id);
         return (await DiaryQueries.find(tx, id))!;
       });
     } on DatabaseException catch (error) {
@@ -95,6 +98,7 @@ final class DiaryRepository {
     }
     if (entry.isDeleted) return;
     await DiaryQueries.setDeleted(tx, id, deleted: true, now: _clock().toUtc());
+    await SyncStore.recordLocal(tx, SyncKind.diary, id);
   });
 
   Future<DiaryEntry> restore(String id) async {
@@ -112,6 +116,7 @@ final class DiaryRepository {
           deleted: false,
           now: _clock().toUtc(),
         );
+        await SyncStore.recordLocal(tx, SyncKind.diary, id);
         return (await DiaryQueries.find(tx, id))!;
       });
     } on DatabaseException catch (error) {

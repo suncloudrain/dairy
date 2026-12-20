@@ -33,7 +33,8 @@ void main() {
   test('opening and allocating a draft ID does not create a diary', () async {
     expect(diaries.newId(), matches(RegExp(r'^[0-9a-f-]{36}$')));
     expect(await diaries.listActive(), isEmpty);
-    expect(await database.connection.getVersion(), 1);
+    expect(await database.connection.getVersion(), 2);
+    expect(await database.connection.query('sync_versions'), isEmpty);
   });
 
   test(
@@ -291,7 +292,7 @@ void main() {
         await persistent.close();
         persistent = null;
         raw = await databaseFactoryFfiNoIsolate.openDatabase(file);
-        await raw.setVersion(2);
+        await raw.setVersion(3);
         await raw.close();
         raw = null;
         await expectLater(
@@ -299,7 +300,7 @@ void main() {
           throwsA(isA<StateError>()),
         );
         raw = await databaseFactoryFfiNoIsolate.openDatabase(file);
-        expect(await raw.getVersion(), 2);
+        expect(await raw.getVersion(), 3);
         expect((await raw.query('diary_entries')).single['id'], saved.id);
       } finally {
         await persistent?.close();

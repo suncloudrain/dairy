@@ -9,8 +9,10 @@ import 'task_list_model.dart';
 import 'task_period_controls.dart';
 
 class TasksPage extends StatefulWidget {
-  const TasksPage({super.key, required this.repository});
+  const TasksPage({super.key, required this.repository, this.refreshToken = 0});
   final TaskRepository repository;
+
+  final int refreshToken;
 
   @override
   State<TasksPage> createState() => _TasksPageState();
@@ -24,6 +26,12 @@ class _TasksPageState extends State<TasksPage> {
   void initState() {
     super.initState();
     _model = TaskListModel(widget.repository)..load();
+  }
+
+  @override
+  void didUpdateWidget(covariant TasksPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshToken != oldWidget.refreshToken) _model.load();
   }
 
   @override

@@ -9,9 +9,16 @@ import 'diary_trash_detail_page.dart';
 import 'diary_txt_exporter.dart';
 
 class DiaryPage extends StatefulWidget {
-  const DiaryPage({super.key, required this.repository, this.deleted = false});
+  const DiaryPage({
+    super.key,
+    required this.repository,
+    this.deleted = false,
+    this.refreshToken = 0,
+  });
   final DiaryRepository repository;
   final bool deleted;
+
+  final int refreshToken;
 
   @override
   State<DiaryPage> createState() => _DiaryPageState();
@@ -26,6 +33,12 @@ class _DiaryPageState extends State<DiaryPage> {
   void initState() {
     super.initState();
     _model = DiaryListModel(widget.repository, deleted: widget.deleted)..load();
+  }
+
+  @override
+  void didUpdateWidget(covariant DiaryPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.refreshToken != oldWidget.refreshToken) _model.load();
   }
 
   @override

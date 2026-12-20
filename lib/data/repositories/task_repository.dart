@@ -4,6 +4,8 @@ import '../../models/task.dart';
 import '../../models/task_period.dart';
 import '../database/app_database.dart';
 import '../database/task_queries.dart';
+import '../sync/sync_revision.dart';
+import '../sync/sync_store.dart';
 import 'record_values.dart';
 import 'repository_exception.dart';
 
@@ -86,6 +88,7 @@ final class TaskRepository {
           now: now,
         );
       }
+      await SyncStore.recordLocal(tx, SyncKind.task, id);
       return (await TaskQueries.find(tx, id))!;
     });
   }
@@ -103,6 +106,7 @@ final class TaskRepository {
           completed: completed,
           now: _clock().toUtc(),
         );
+        await SyncStore.recordLocal(tx, SyncKind.task, id);
         return (await TaskQueries.find(tx, id))!;
       });
 
@@ -114,5 +118,6 @@ final class TaskRepository {
         }
         if (task.isDeleted) return;
         await TaskQueries.softDelete(tx, id, _clock().toUtc());
+        await SyncStore.recordLocal(tx, SyncKind.task, id);
       });
 }

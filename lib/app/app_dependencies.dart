@@ -8,16 +8,19 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import '../data/database/app_database.dart';
 import '../data/repositories/diary_repository.dart';
 import '../data/repositories/task_repository.dart';
+import '../data/sync/sync_store.dart';
 
 /// One composition root. Platform details do not leak into features.
 final class AppDependencies {
   AppDependencies(this.database)
     : diaries = DiaryRepository(database),
-      tasks = TaskRepository(database);
+      tasks = TaskRepository(database),
+      sync = SyncStore(database.connection);
 
   final AppDatabase database;
   final DiaryRepository diaries;
   final TaskRepository tasks;
+  final SyncStore sync;
 
   static Future<AppDependencies> initialize() async {
     final DatabaseFactory factory;

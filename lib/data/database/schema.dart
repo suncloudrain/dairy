@@ -1,8 +1,10 @@
 import 'package:sqflite_common/sqlite_api.dart';
 
+import '../sync/sync_store.dart';
+
 /// New versions must add a migration; never recreate a user's database.
 abstract final class Schema {
-  static const version = 1;
+  static const version = 2;
 
   static Future<void> create(Database db, int version) async {
     await db.execute('''
@@ -50,6 +52,7 @@ abstract final class Schema {
       CREATE INDEX tasks_active_period ON tasks(task_type, period_start)
       WHERE deleted_at IS NULL
     ''');
+    if (version >= 2) await SyncStore.createTables(db);
   }
 
   static Future<void> upgrade(
@@ -57,8 +60,10 @@ abstract final class Schema {
     int oldVersion,
     int newVersion,
   ) async {
-    // Add sequential, transactional migrations here when version 2 is defined.
-    // Failing explicitly is safer than silently advancing an unknown schema.
+    if (oldVersion == 1 && newVersion == 2) {
+      await SyncStore.createTables(db);
+      return;
+    }
     throw StateError('No migration from $oldVersion to $newVersion');
   }
 

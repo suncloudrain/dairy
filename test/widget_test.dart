@@ -1,6 +1,7 @@
 import 'package:dairy/app/app_dependencies.dart';
 import 'package:dairy/app/dairy_app.dart';
 import 'package:dairy/data/database/app_database.dart';
+import 'package:dairy/models/local_date.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -69,6 +70,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('sync opens from navigation and returning reloads the list', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(DairyApp(initialize: () async => dependencies));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('同步'));
+    await tester.pumpAndSettle();
+    expect(find.text('局域网同步'), findsOneWidget);
+    expect(find.text('生成配对码'), findsOneWidget);
+    await dependencies.diaries.save(
+      id: dependencies.diaries.newId(),
+      date: LocalDate(2026, 12, 20),
+      title: 'New entry',
+      body: 'Sample',
+    );
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('New entry'), findsOneWidget);
   });
 
   testWidgets('startup failure offers retry without deleting user data', (
